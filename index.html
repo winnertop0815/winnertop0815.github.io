@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>황금복 두뇌블록</title>
+<style>
+  :root {
+    --bg: #f6efe2;
+    --panel: #ffffff;
+    --ink: #2b2118;
+    --muted: #7a6855;
+    --board-bg: #dec9a8;
+    --cell-bg: #efe3cf;
+    --cell-border: #d2ba95;
+    --accent: #c94a2b;
+    --gold: #d99b1e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1712;
+      --panel: #2b221a;
+      --ink: #f8f0e4;
+      --muted: #b7a48f;
+      --board-bg: #3d3023;
+      --cell-bg: #2a2118;
+      --cell-border: #4e3e2d;
+      --accent: #ef6a4a;
+      --gold: #f0b429;
+    }
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 24px;
+    margin: 0;
+  }
+  button {
+    font-family: inherit;
+    font-weight: 800;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .btn-top {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1.5px solid var(--cell-border);
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1.5px solid var(--cell-border);
+    border-radius: 14px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .stat-val {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 22px;
+    margin-top: 2px;
+  }
+  .banner {
+    background: var(--panel);
+    border: 1.5px solid var(--cell-border);
+    border-radius: 12px;
+    padding: 7px 12px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .board-wrap {
+    background: var(--board-bg);
+    border: 3px solid var(--cell-border);
+    border-radius: 16px;
+    padding: 8px;
+    touch-action: none;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    aspect-ratio: 1 / 1;
+  }
+  .cell {
+    background: var(--cell-bg);
+    border-radius: 7px;
+    border: 1px solid rgba(0,0,0,0.06);
+    position: relative;
+    transition: transform 0.1s ease, background 0.1s ease;
+  }
+  .cell.filled {
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(0,0,0,0.2);
+  }
+  .cell.gold-block::after {
+    content: "福";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #5c3a00;
+  }
+  .cell.preview-ok {
+    outline: 3px solid #2e7d32;
+    outline-offset: -3px;
+    opacity: 0.72;
+  }
+  .cell.clear-flash {
+    animation: popFlash 0.35s ease;
+  }
+  @keyframes popFlash {
+    0% { transform: scale(1); background: #ffd54f; }
+    50% { transform: scale(1.12); background: #fff176; }
+    100% { transform: scale(1); }
+  }
+  .tray {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: var(--panel);
+    border: 1.5px solid var(--cell-border);
+    border-radius: 16px;
+    padding: 10px 8px;
+    min-height: 112px;
+    touch-action: none;
+  }
+  .slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.03);
+    min-height: 90px;
+    cursor: grab;
+    position: relative;
+  }
+  .slot.used {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .slot.disabled {
+    opacity: 0.38;
+  }
+  .piece-mini {
+    display: grid;
+    gap: 2px;
+  }
+  .mini-cell {
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
+  }
+  .mini-cell.on {
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -2px 0 rgba(0,0,0,0.2);
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-chance {
+    background: var(--gold);
+    color: #2b1d00;
+    padding: 11px;
+    font-size: 16px;
+  }
+  .btn-chance:disabled {
+    opacity: 0.45;
+  }
+  .btn-guide {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1.5px solid var(--cell-border);
+    padding: 11px;
+    font-size: 16px;
+  }
+  .drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 100;
+    transform: translate(-50%, -50%);
+    display: grid;
+    gap: 4px;
+  }
+  .ghost-cell {
+    border-radius: 7px;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.25);
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 90;
+  }
+  .overlay.show {
+    display: flex;
+  }
+  .modal {
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 22px 18px;
+    width: 100%;
+    max-width: 330px;
+    text-align: center;
+    border: 2px solid var(--cell-border);
+  }
+  .modal h2 {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 26px;
+    margin: 0 0 8px;
+  }
+  .modal p {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 0 0 16px;
+  }
+  .modal button {
+    width: 100%;
+    padding: 13px;
+    font-size: 18px;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .site-nav {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .site-nav a {
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 6px 11px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.88);
+    color: #2b2118;
+    border: 1.5px solid #d2ba95;
+  }
+  .seo-guide {
+    margin-top: 14px;
+    background: rgba(255,255,255,0.92);
+    color: #2b2118;
+    border: 1.5px solid #d2ba95;
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .seo-guide h2 { font-size: 18px; margin: 0 0 8px; }
+  .seo-guide h3 { font-size: 16px; margin: 14px 0 6px; }
+  .seo-guide p, .seo-guide li { margin: 4px 0; color: #4a3b2c; }
+  .site-footer {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: #7a6855;
+    padding-bottom: 8px;
+  }
+  .site-footer a { color: inherit; margin: 0 6px; }
+
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9396197178756263" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="wrap">
+<nav class="site-nav" aria-label="게임 메뉴">
+  <a href="index.html">🧩 두뇌블록</a>
+  <a href="suika.html">🍉 수박게임</a>
+  <a href="gostop.html">🎴 한판 맞고</a>
+</nav>
+  <header>
+    <h1 class="title">🧩 황금복 두뇌블록</h1>
+    <button class="btn-top" id="newBtn" type="button">새 게임</button>
+  </header>
+
+  <div class="hud">
+    <div class="stat">
+      <div class="stat-label">현재 점수</div>
+      <div class="stat-val" id="scoreEl">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">최고 점수</div>
+      <div class="stat-val" id="bestEl">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">지운 줄</div>
+      <div class="stat-val" id="linesEl">0</div>
+    </div>
+  </div>
+
+  <div class="banner" id="bannerEl">아래 블록을 끌어다 빈칸에 놓으세요 (시간제한 없음!)</div>
+
+  <div class="board-wrap">
+    <div class="board" id="boardEl"></div>
+  </div>
+
+  <div class="tray" id="trayEl"></div>
+
+  <div class="actions">
+    <button class="btn-chance" id="rerollBtn" type="button">🔄 새 블록 찬스 (2회)</button>
+    <button class="btn-guide" id="helpBtn" type="button">📖 하는 법</button>
+  </div>
+</div>
+
+<div class="overlay" id="overOverlay">
+  <div class="modal">
+    <h2>더 이상 놓을 곳이 없어요!</h2>
+    <p id="overDesc"></p>
+    <button id="retryBtn" type="button">다시 도전하기</button>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal">
+    <h2>황금복 두뇌블록 하는 법</h2>
+    <p>1. 아래 3개 블록 중 하나를 손가락으로 끌어 위 판에 놓으세요.<br><br>2. 가로 또는 세로 한 줄이 꽉 차면 시원하게 지워지며 점수가 올라가요.<br><br>3. 노란 <strong>福(복)</strong> 블록이 들어간 줄을 지우면 <strong>보너스 +50점!</strong> 여러 줄을 한 번에 지우면 점수가 두 배로 뜁니다.</p>
+    <button id="closeHelpBtn" type="button">확인</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const N = 8;
+  const BEST_KEY = "bok_block_best";
+  const COLORS = [
+    "#d94e34", // 산호
+    "#2e8b57", // 비취
+    "#2b6cb0", // 청자
+    "#d99b1e", // 호박(금)
+    "#8e44ad"  // 자수정
+  ];
+
+  const SHAPES = [
+    [[1]],
+    [[1,1]],
+    [[1],[1]],
+    [[1,1,1]],
+    [[1],[1],[1]],
+    [[1,1,1,1]],
+    [[1],[1],[1],[1]],
+    [[1,1],[1,1]],
+    [[1,1,1],[1,1,1],[1,1,1]],
+    [[1,0],[1,0],[1,1]],
+    [[0,1],[0,1],[1,1]],
+    [[1,1],[1,0]],
+    [[1,1],[0,1]],
+    [[1,1,1],[0,1,0]],
+    [[0,1,0],[1,1,1]],
+    [[1,1,0],[0,1,1]],
+    [[0,1,1],[1,1,0]]
+  ];
+
+  const boardEl = document.getElementById("boardEl");
+  const trayEl = document.getElementById("trayEl");
+  const scoreEl = document.getElementById("scoreEl");
+  const bestEl = document.getElementById("bestEl");
+  const linesEl = document.getElementById("linesEl");
+  const bannerEl = document.getElementById("bannerEl");
+  const rerollBtn = document.getElementById("rerollBtn");
+  const newBtn = document.getElementById("newBtn");
+  const helpBtn = document.getElementById("helpBtn");
+  const helpOverlay = document.getElementById("helpOverlay");
+  const closeHelpBtn = document.getElementById("closeHelpBtn");
+  const overOverlay = document.getElementById("overOverlay");
+  const overDesc = document.getElementById("overDesc");
+  const retryBtn = document.getElementById("retryBtn");
+
+  let grid = [];
+  let tray = [];
+  let score = 0;
+  let best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+  let totalLines = 0;
+  let combo = 0;
+  let rerolls = 2;
+
+  let drag = null;
+  let cellEls = [];
+
+  function initBoardDom() {
+    boardEl.innerHTML = "";
+    cellEls = [];
+    for (let r = 0; r < N; r++) {
+      const row = [];
+      for (let c = 0; c < N; c++) {
+        const div = document.createElement("div");
+        div.className = "cell";
+        boardEl.appendChild(div);
+        row.push(div);
+      }
+      cellEls.push(row);
+    }
+  }
+
+  function makePiece() {
+    const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const hasGold = Math.random() < 0.25;
+    let goldPos = null;
+    if (hasGold) {
+      const cells = [];
+      shape.forEach((row, r) => row.forEach((v, c) => { if (v) cells.push([r, c]); }));
+      goldPos = cells[Math.floor(Math.random() * cells.length)];
+    }
+    return { shape, color, goldPos, used: false };
+  }
+
+  function dealTray() {
+    tray = [makePiece(), makePiece(), makePiece()];
+  }
+
+  function canPlace(piece, r0, c0) {
+    const sh = piece.shape;
+    for (let r = 0; r < sh.length; r++) {
+      for (let c = 0; c < sh[0].length; c++) {
+        if (!sh[r][c]) continue;
+        const nr = r0 + r;
+        const nc = c0 + c;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N) return false;
+        if (grid[nr][nc]) return false;
+      }
+    }
+    return true;
+  }
+
+  function canPlaceAnywhere(piece) {
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (canPlace(piece, r, c)) return true;
+      }
+    }
+    return false;
+  }
+
+  function checkGameOver() {
+    const left = tray.filter(p => !p.used);
+    if (left.length === 0) return false;
+    return !left.some(p => canPlaceAnywhere(p));
+  }
+
+  function renderBoard(preview = null) {
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const el = cellEls[r][c];
+        const v = grid[r][c];
+        el.className = "cell";
+        el.style.background = "";
+        if (v) {
+          el.classList.add("filled");
+          el.style.background = v.color;
+          if (v.gold) el.classList.add("gold-block");
+        }
+      }
+    }
+    if (preview) {
+      const { piece, r0, c0 } = preview;
+      const sh = piece.shape;
+      for (let r = 0; r < sh.length; r++) {
+        for (let c = 0; c < sh[0].length; c++) {
+          if (!sh[r][c]) continue;
+          const el = cellEls[r0 + r][c0 + c];
+          el.classList.add("preview-ok");
+          el.style.background = piece.color;
+        }
+      }
+    }
+  }
+
+  function renderTray() {
+    trayEl.innerHTML = "";
+    tray.forEach((p, idx) => {
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      if (p.used) slot.classList.add("used");
+      else if (!canPlaceAnywhere(p)) slot.classList.add("disabled");
+
+      const mini = document.createElement("div");
+      mini.className = "piece-mini";
+      mini.style.gridTemplateColumns = `repeat(${p.shape[0].length}, 17px)`;
+
+      p.shape.forEach((row, r) => {
+        row.forEach((v, c) => {
+          const mc = document.createElement("div");
+          mc.className = "mini-cell" + (v ? " on" : "");
+          if (v) {
+            mc.style.background = p.color;
+            if (p.goldPos && p.goldPos[0] === r && p.goldPos[1] === c) {
+              mc.style.outline = "2px solid #ffe082";
+            }
+          }
+          mini.appendChild(mc);
+        });
+      });
+
+      slot.appendChild(mini);
+      slot.addEventListener("pointerdown", (e) => {
+        if (p.used) return;
+        startDrag(e, p, idx);
+      });
+      trayEl.appendChild(slot);
+    });
+  }
+
+  function renderHud() {
+    scoreEl.textContent = score.toLocaleString();
+    bestEl.textContent = best.toLocaleString();
+    linesEl.textContent = totalLines.toLocaleString();
+    rerollBtn.textContent = `🔄 새 블록 찬스 (${rerolls}회)`;
+    rerollBtn.disabled = rerolls <= 0;
+  }
+
+  function startDrag(e, piece, idx) {
+    const sampleCell = cellEls[0][0].getBoundingClientRect();
+    const cellSize = sampleCell.width;
+    const ghost = document.createElement("div");
+    ghost.className = "drag-ghost";
+    ghost.style.gridTemplateColumns = `repeat(${piece.shape[0].length}, ${cellSize}px)`;
+
+    piece.shape.forEach((row, r) => {
+      row.forEach((v, c) => {
+        const gc = document.createElement("div");
+        gc.className = "ghost-cell";
+        gc.style.width = `${cellSize}px`;
+        gc.style.height = `${cellSize}px`;
+        if (v) {
+          gc.style.background = piece.color;
+          if (piece.goldPos && piece.goldPos[0] === r && piece.goldPos[1] === c) {
+            gc.textContent = "福";
+            gc.style.display = "flex";
+            gc.style.alignItems = "center";
+            gc.style.justifyContent = "center";
+            gc.style.fontWeight = "900";
+            gc.style.color = "#5c3a00";
+          }
+        } else {
+          gc.style.opacity = "0";
+          gc.style.boxShadow = "none";
+        }
+        ghost.appendChild(gc);
+      });
+    });
+
+    document.body.appendChild(ghost);
+    drag = { piece, idx, ghost, cellSize, target: null };
+    moveDrag(e.clientX, e.clientY);
+  }
+
+  function moveDrag(cx, cy) {
+    if (!drag) return;
+    // Lift ghost 70px above finger so finger never hides the block
+    const gx = cx;
+    const gy = cy - 70;
+    drag.ghost.style.left = `${gx}px`;
+    drag.ghost.style.top = `${gy}px`;
+
+    const rect = boardEl.getBoundingClientRect();
+    const step = rect.width / N;
+    const sh = drag.piece.shape;
+    const topLeftX = gx - (sh[0].length * step) / 2;
+    const topLeftY = gy - (sh.length * step) / 2;
+
+    const c0 = Math.round((topLeftX - rect.left) / step);
+    const r0 = Math.round((topLeftY - rect.top) / step);
+
+    if (canPlace(drag.piece, r0, c0)) {
+      drag.target = { r0, c0 };
+      renderBoard({ piece: drag.piece, r0, c0 });
+    } else {
+      drag.target = null;
+      renderBoard();
+    }
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    const { piece, target, ghost } = drag;
+    ghost.remove();
+    drag = null;
+
+    if (!target) {
+      renderBoard();
+      return;
+    }
+
+    // Place piece
+    let placedCount = 0;
+    piece.shape.forEach((row, r) => {
+      row.forEach((v, c) => {
+        if (!v) return;
+        placedCount++;
+        const isGold = piece.goldPos && piece.goldPos[0] === r && piece.goldPos[1] === c;
+        grid[target.r0 + r][target.c0 + c] = { color: piece.color, gold: isGold };
+      });
+    });
+    piece.used = true;
+    addScore(placedCount * 2);
+
+    // Clear full rows/cols
+    const fullRows = [];
+    const fullCols = [];
+    for (let r = 0; r < N; r++) {
+      if (grid[r].every(Boolean)) fullRows.push(r);
+    }
+    for (let c = 0; c < N; c++) {
+      let ok = true;
+      for (let r = 0; r < N; r++) if (!grid[r][c]) { ok = false; break; }
+      if (ok) fullCols.push(c);
+    }
+
+    const clearedCount = fullRows.length + fullCols.length;
+    if (clearedCount > 0) {
+      combo++;
+      let goldBonus = 0;
+      const toClear = new Set();
+      fullRows.forEach(r => {
+        for (let c = 0; c < N; c++) toClear.add(`${r},${c}`);
+      });
+      fullCols.forEach(c => {
+        for (let r = 0; r < N; r++) toClear.add(`${r},${c}`);
+      });
+
+      toClear.forEach(key => {
+        const [r, c] = key.split(",").map(Number);
+        if (grid[r][c] && grid[r][c].gold) goldBonus += 50;
+        grid[r][c] = null;
+      });
+
+      totalLines += clearedCount;
+      const pts = clearedCount * 20 * clearedCount + (combo > 1 ? combo * 15 : 0) + goldBonus;
+      addScore(pts);
+
+      let msg = `${clearedCount}줄 클리어! +${pts}점`;
+      if (combo > 1) msg = `🔥 ${combo}연속 콤보! ` + msg;
+      if (goldBonus > 0) msg += ` (황금福 +${goldBonus}!)`;
+      bannerEl.textContent = msg;
+    } else {
+      combo = 0;
+      bannerEl.textContent = "좋아요! 이어서 놓아보세요.";
+    }
+
+    if (tray.every(p => p.used)) {
+      dealTray();
+    }
+
+    renderBoard();
+    renderTray();
+    renderHud();
+
+    if (clearedCount > 0) {
+      fullRows.forEach(r => {
+        for (let c = 0; c < N; c++) cellEls[r][c].classList.add("clear-flash");
+      });
+      fullCols.forEach(c => {
+        for (let r = 0; r < N; r++) cellEls[r][c].classList.add("clear-flash");
+      });
+    }
+
+    if (checkGameOver()) {
+      overDesc.textContent = `이번 판 점수: ${score.toLocaleString()}점\n최고 기록: ${best.toLocaleString()}점`;
+      overOverlay.classList.add("show");
+    }
+  }
+
+  function addScore(pts) {
+    score += pts;
+    if (score > best) {
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+  }
+
+  window.addEventListener("pointermove", (e) => {
+    if (drag) moveDrag(e.clientX, e.clientY);
+  });
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  rerollBtn.addEventListener("click", () => {
+    if (rerolls <= 0) return;
+    rerolls--;
+    dealTray();
+    bannerEl.textContent = "새 블록 3개로 바꿨어요!";
+    renderTray();
+    renderHud();
+    if (checkGameOver()) {
+      overDesc.textContent = `이번 판 점수: ${score.toLocaleString()}점\n최고 기록: ${best.toLocaleString()}점`;
+      overOverlay.classList.add("show");
+    }
+  });
+
+  function startNew() {
+    grid = Array.from({ length: N }, () => Array(N).fill(null));
+    score = 0;
+    totalLines = 0;
+    combo = 0;
+    rerolls = 2;
+    dealTray();
+    overOverlay.classList.remove("show");
+    bannerEl.textContent = "아래 블록을 끌어다 빈칸에 놓으세요 (시간제한 없음!)";
+    renderBoard();
+    renderTray();
+    renderHud();
+  }
+
+  newBtn.addEventListener("click", startNew);
+  retryBtn.addEventListener("click", startNew);
+  helpBtn.addEventListener("click", () => helpOverlay.classList.add("show"));
+  closeHelpBtn.addEventListener("click", () => helpOverlay.classList.remove("show"));
+
+  initBoardDom();
+  startNew();
+})();
+</script>
+<div style="max-width:440px;margin:0 auto;padding:0 14px 24px;">
+<section class="seo-guide">
+  <h2>🧩 황금복 두뇌블록 공략 & 안내</h2>
+  <p>황금복 두뇌블록은 시간제한 없이 편안하게 두뇌 회전과 공간 지각 능력을 기를 수 있는 8×8 블록 퍼즐 게임입니다.</p>
+  <h3>고득점 팁</h3>
+  <ul>
+    <li><strong>가장자리부터 채우기:</strong> 3×3 큰 정사각형 블록이 들어갈 자리를 중앙이나 한쪽 모서리에 남겨두면 오래 버틸 수 있습니다.</li>
+    <li><strong>황금 福 블록 노리기:</strong> 복(福) 글자가 새겨진 블록이 포함된 줄을 지우면 즉시 +50점 보너스를 얻습니다.</li>
+    <li><strong>연속 콤보와 다중 줄 지우기:</strong> 가로와 세로를 동시에 맞추면 점수가 배로 올라갑니다.</li>
+  </ul>
+</section>
+<footer class="site-footer">
+  <a href="about.html">사이트 소개</a> ·
+  <a href="privacy.html">개인정보처리방침</a> ·
+  <span>문의: winnertop0815@naver.com</span>
+</footer>
+</div>
+</body>
+</html>

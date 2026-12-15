@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>큰글씨 수박게임</title>
+<style>
+  :root {
+    --bg: #fff8ed;
+    --panel: #ffffff;
+    --ink: #2b2118;
+    --muted: #786858;
+    --accent: #d94e34;
+    --accent-dark: #b63b24;
+    --border: #e6d5bc;
+    --bin-bg: #fffdf8;
+    --bin-wall: #c49a6c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1812;
+      --panel: #2b231b;
+      --ink: #f7efe4;
+      --muted: #b7a796;
+      --accent: #ef6a50;
+      --accent-dark: #d24f36;
+      --border: #4a3b2c;
+      --bin-bg: #241d16;
+      --bin-wall: #8f6c47;
+    }
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 12px 14px calc(18px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 24px;
+    line-height: 1.1;
+    margin: 0;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+  }
+  button:active {
+    background: var(--accent-dark);
+    transform: scale(0.98);
+  }
+  button.secondary {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+  }
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .val {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 24px;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+  .next-box {
+    align-items: center;
+    min-width: 82px;
+  }
+  #nextCanvas {
+    width: 44px;
+    height: 44px;
+    margin-top: 2px;
+  }
+  .stage-box {
+    position: relative;
+    background: var(--bin-bg);
+    border: 4px solid var(--bin-wall);
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 14, 10, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.show {
+    display: flex;
+  }
+  .modal {
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+    border: 2px solid var(--border);
+  }
+  .modal h2 {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 28px;
+    margin: 0 0 8px;
+  }
+  .modal p {
+    font-size: 17px;
+    line-height: 1.5;
+    margin: 0 0 18px;
+    color: var(--muted);
+  }
+  .modal button {
+    width: 100%;
+    padding: 14px;
+    font-size: 19px;
+  }
+  .guide {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .evo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .evo span {
+    white-space: nowrap;
+  }
+
+  .site-nav {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .site-nav a {
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 6px 11px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.88);
+    color: #2b2118;
+    border: 1.5px solid #d2ba95;
+  }
+  .seo-guide {
+    margin-top: 14px;
+    background: rgba(255,255,255,0.92);
+    color: #2b2118;
+    border: 1.5px solid #d2ba95;
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .seo-guide h2 { font-size: 18px; margin: 0 0 8px; }
+  .seo-guide h3 { font-size: 16px; margin: 14px 0 6px; }
+  .seo-guide p, .seo-guide li { margin: 4px 0; color: #4a3b2c; }
+  .site-footer {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: #7a6855;
+    padding-bottom: 8px;
+  }
+  .site-footer a { color: inherit; margin: 0 6px; }
+
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9396197178756263" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="wrap">
+<nav class="site-nav" aria-label="게임 메뉴">
+  <a href="index.html">🧩 두뇌블록</a>
+  <a href="suika.html">🍉 수박게임</a>
+  <a href="gostop.html">🎴 한판 맞고</a>
+</nav>
+  <header>
+    <h1 class="title">🍉 큰글씨 수박게임</h1>
+    <div class="btn-row">
+      <button class="secondary" id="restartBtn" type="button">새 게임</button>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="card">
+      <div class="label">현재 점수</div>
+      <div class="val" id="scoreEl">0</div>
+    </div>
+    <div class="card">
+      <div class="label">최고 점수</div>
+      <div class="val" id="bestEl">0</div>
+    </div>
+    <div class="card next-box">
+      <div class="label">다음 과일</div>
+      <canvas id="nextCanvas" width="88" height="88"></canvas>
+    </div>
+  </div>
+
+  <div class="stage-box" id="stageBox">
+    <canvas id="gameCanvas" width="380" height="490"></canvas>
+    <div class="overlay" id="overOverlay">
+      <div class="modal">
+        <h2>게임 종료!</h2>
+        <p id="overText">최종 점수: 0점</p>
+        <button id="retryBtn" type="button">한 판 더 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="guide">
+    <strong>하는 법:</strong> 화면을 누른 채 좌우로 움직여 위치를 잡고, 손가락을 떼면 과일이 떨어져요. 같은 과일 두 개가 만나면 더 큰 과일로 합쳐집니다!
+    <div class="evo">
+      <span>🍒 체리</span><span>→</span><span>🍓 딸기</span><span>→</span><span>🍇 포도</span><span>→</span><span>🍊 귤</span><span>→</span><span>🍎 사과</span><span>→</span><span>🍐 배</span><span>→</span><span>🍑 복숭아</span><span>→</span><span>🍍 파인애플</span><span>→</span><span>🍈 멜론</span><span>→</span><span>🍉 수박</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const W = 380;
+  const H = 490;
+  const DANGER_Y = 74;
+  const DROP_Y = 36;
+  const GRAVITY = 0.44;
+  const DAMPING = 0.992;
+  const BOUNCE = 0.22;
+  const BEST_KEY = "suika_best_score";
+
+  const FRUITS = [
+    { name: "체리", r: 16, color: "#e53935", rim: "#b71c1c", leaf: true, score: 2 },
+    { name: "딸기", r: 22, color: "#ff5252", rim: "#c62828", leaf: true, score: 4 },
+    { name: "포도", r: 28, color: "#8e24aa", rim: "#4a148c", leaf: true, score: 8 },
+    { name: "귤", r: 34, color: "#fb8c00", rim: "#e65100", leaf: true, score: 16 },
+    { name: "사과", r: 41, color: "#d32f2f", rim: "#8e0000", leaf: true, score: 32 },
+    { name: "배", r: 49, color: "#d4e157", rim: "#9e9d24", leaf: true, score: 64 },
+    { name: "복숭아", r: 57, color: "#ff8a80", rim: "#d84315", leaf: true, score: 128 },
+    { name: "파인애플", r: 66, color: "#fdd835", rim: "#f57f17", leaf: true, score: 256 },
+    { name: "멜론", r: 76, color: "#81c784", rim: "#2e7d32", leaf: false, score: 512 },
+    { name: "수박", r: 88, color: "#43a047", rim: "#1b5e20", stripe: true, score: 1024 }
+  ];
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const nextCanvas = document.getElementById("nextCanvas");
+  const nctx = nextCanvas.getContext("2d");
+  const scoreEl = document.getElementById("scoreEl");
+  const bestEl = document.getElementById("bestEl");
+  const overOverlay = document.getElementById("overOverlay");
+  const overText = document.getElementById("overText");
+  const restartBtn = document.getElementById("restartBtn");
+  const retryBtn = document.getElementById("retryBtn");
+
+  let bodies = [];
+  let pops = [];
+  let score = 0;
+  let best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+  let curType = 0;
+  let nextType = 1;
+  let aimX = W / 2;
+  let canDrop = true;
+  let cooldown = 0;
+  let gameOver = false;
+  let dangerTimer = 0;
+  let dragging = false;
+
+  bestEl.textContent = best.toLocaleString();
+
+  function randDropType() {
+    return Math.floor(Math.random() * 5);
+  }
+
+  function clampAim(x, type) {
+    const r = FRUITS[type].r;
+    return Math.max(r + 6, Math.min(W - r - 6, x));
+  }
+
+  function drawFruit(c, x, y, type, scale = 1) {
+    const f = FRUITS[type];
+    const r = f.r * scale;
+    c.save();
+    c.translate(x, y);
+
+    const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, "#ffffff55");
+    g.addColorStop(0.35, f.color);
+    g.addColorStop(1, f.rim);
+
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fillStyle = g;
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = f.rim;
+    c.stroke();
+
+    if (f.stripe) {
+      c.strokeStyle = "#1b5e20";
+      c.lineWidth = Math.max(3, r * 0.08);
+      for (let i = -2; i <= 2; i++) {
+        c.beginPath();
+        c.arc(i * r * 0.28, 0, r * 0.72, -0.7, 0.7);
+        c.stroke();
+      }
+    }
+
+    if (f.leaf) {
+      c.fillStyle = "#2e7d32";
+      c.beginPath();
+      c.ellipse(r * 0.14, -r * 0.92, r * 0.22, r * 0.1, -0.45, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Friendly face
+    c.fillStyle = "#24160e";
+    const eyeY = -r * 0.06;
+    const eyeX = r * 0.28;
+    const er = Math.max(2, r * 0.08);
+    c.beginPath();
+    c.arc(-eyeX, eyeY, er, 0, Math.PI * 2);
+    c.arc(eyeX, eyeY, er, 0, Math.PI * 2);
+    c.fill();
+
+    c.beginPath();
+    c.strokeStyle = "#24160e";
+    c.lineWidth = Math.max(1.8, r * 0.06);
+    c.arc(0, r * 0.08, r * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    c.stroke();
+
+    c.restore();
+  }
+
+  function renderNext() {
+    nctx.clearRect(0, 0, 88, 88);
+    const f = FRUITS[nextType];
+    const scale = Math.min(1, 30 / f.r);
+    drawFruit(nctx, 44, 46, nextType, scale);
+  }
+
+  function addScore(pts) {
+    score += pts;
+    scoreEl.textContent = score.toLocaleString();
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best.toLocaleString();
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+  }
+
+  function resetGame() {
+    bodies = [];
+    pops = [];
+    score = 0;
+    scoreEl.textContent = "0";
+    curType = randDropType();
+    nextType = randDropType();
+    aimX = clampAim(W / 2, curType);
+    canDrop = true;
+    cooldown = 0;
+    gameOver = false;
+    dangerTimer = 0;
+    overOverlay.classList.remove("show");
+    renderNext();
+  }
+
+  function dropFruit() {
+    if (!canDrop || gameOver) return;
+    const x = clampAim(aimX, curType);
+    bodies.push({
+      type: curType,
+      x,
+      y: DROP_Y,
+      vx: 0,
+      vy: 1.5,
+      r: FRUITS[curType].r,
+      age: 0,
+      merged: false
+    });
+    curType = nextType;
+    nextType = randDropType();
+    aimX = clampAim(aimX, curType);
+    renderNext();
+    canDrop = false;
+    cooldown = 28;
+  }
+
+  function getCanvasX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    return ((clientX - rect.left) / rect.width) * W;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (gameOver) return;
+    dragging = true;
+    aimX = clampAim(getCanvasX(e.clientX), curType);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!dragging || gameOver) return;
+    aimX = clampAim(getCanvasX(e.clientX), curType);
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!dragging) return;
+    dragging = false;
+    dropFruit();
+  });
+
+  restartBtn.addEventListener("click", resetGame);
+  retryBtn.addEventListener("click", resetGame);
+
+  function stepPhysics() {
+    if (cooldown > 0) {
+      cooldown--;
+      if (cooldown === 0) canDrop = true;
+    }
+
+    for (const b of bodies) {
+      b.age++;
+      b.vy += GRAVITY;
+      b.vx *= DAMPING;
+      b.vy *= DAMPING;
+      b.x += b.vx;
+      b.y += b.vy;
+
+      if (b.x - b.r < 0) {
+        b.x = b.r;
+        b.vx = Math.abs(b.vx) * BOUNCE;
+      } else if (b.x + b.r > W) {
+        b.x = W - b.r;
+        b.vx = -Math.abs(b.vx) * BOUNCE;
+      }
+      if (b.y + b.r > H) {
+        b.y = H - b.r;
+        b.vy = -Math.abs(b.vy) * BOUNCE;
+        b.vx *= 0.9;
+      }
+    }
+
+    // Multiple solver iterations for stable stacking
+    for (let iter = 0; iter < 5; iter++) {
+      for (let i = 0; i < bodies.length; i++) {
+        const a = bodies[i];
+        if (a.merged) continue;
+        for (let j = i + 1; j < bodies.length; j++) {
+          const b = bodies[j];
+          if (b.merged) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.r + b.r;
+
+          if (dist < minDist) {
+            if (a.type === b.type && a.type < FRUITS.length - 1) {
+              a.merged = true;
+              b.merged = true;
+              const nt = a.type + 1;
+              const mx = (a.x + b.x) / 2;
+              const my = (a.y + b.y) / 2;
+              bodies.push({
+                type: nt,
+                x: Math.max(FRUITS[nt].r, Math.min(W - FRUITS[nt].r, mx)),
+                y: Math.min(H - FRUITS[nt].r, my),
+                vx: (a.vx + b.vx) * 0.3,
+                vy: -1.2,
+                r: FRUITS[nt].r,
+                age: 0,
+                merged: false
+              });
+              addScore(FRUITS[nt].score);
+              pops.push({ x: mx, y: my, r: FRUITS[nt].r, alpha: 1 });
+              continue;
+            }
+
+            const nx = dist > 0.0001 ? dx / dist : 1;
+            const ny = dist > 0.0001 ? dy / dist : 0;
+            const overlap = minDist - dist;
+            const totalMass = a.r * a.r + b.r * b.r;
+            const wa = (b.r * b.r) / totalMass;
+            const wb = (a.r * a.r) / totalMass;
+
+            a.x -= nx * overlap * wa;
+            a.y -= ny * overlap * wa;
+            b.x += nx * overlap * wb;
+            b.y += ny * overlap * wb;
+
+            if (iter === 0) {
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal < 0) {
+                const jImpulse = -(1 + BOUNCE) * velAlongNormal;
+                a.vx -= jImpulse * nx * wa;
+                a.vy -= jImpulse * ny * wa;
+                b.vx += jImpulse * nx * wb;
+                b.vy += jImpulse * ny * wb;
+              }
+            }
+          }
+        }
+      }
+
+      for (const b of bodies) {
+        if (b.merged) continue;
+        if (b.x - b.r < 0) b.x = b.r;
+        if (b.x + b.r > W) b.x = W - b.r;
+        if (b.y + b.r > H) b.y = H - b.r;
+      }
+    }
+
+    bodies = bodies.filter(b => !b.merged);
+
+    // Check overflow
+    let overLine = false;
+    for (const b of bodies) {
+      if (b.age > 45 && b.y - b.r < DANGER_Y) {
+        overLine = true;
+        break;
+      }
+    }
+    if (overLine) {
+      dangerTimer++;
+      if (dangerTimer > 90) {
+        gameOver = true;
+        overText.textContent = `최종 점수: ${score.toLocaleString()}점 (최고 ${best.toLocaleString()}점)`;
+        overOverlay.classList.add("show");
+      }
+    } else {
+      dangerTimer = Math.max(0, dangerTimer - 2);
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Danger line
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = dangerTimer > 20 ? "#e53935" : "#c49a6c88";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, DANGER_Y);
+    ctx.lineTo(W, DANGER_Y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Aim guide & current fruit
+    if (canDrop && !gameOver) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#9e887288";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(aimX, DROP_Y);
+      ctx.lineTo(aimX, H);
+      ctx.stroke();
+      ctx.restore();
+      drawFruit(ctx, aimX, DROP_Y, curType, 1);
+    }
+
+    for (const b of bodies) {
+      drawFruit(ctx, b.x, b.y, b.type, 1);
+    }
+
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const p = pops[i];
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 193, 7, ${p.alpha})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + (1 - p.alpha) * 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      p.alpha -= 0.08;
+      if (p.alpha <= 0) pops.splice(i, 1);
+    }
+  }
+
+  function loop() {
+    if (!gameOver) stepPhysics();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  resetGame();
+  loop();
+})();
+</script>
+<div style="max-width:440px;margin:0 auto;padding:0 14px 24px;">
+<section class="seo-guide">
+  <h2>🍉 큰글씨 수박게임 안내</h2>
+  <p>작은 과일부터 시작해 같은 과일 두 개를 합쳐 최종 목표인 수박을 만드는 물리 퍼즐 게임입니다.</p>
+  <h3>플레이 팁</h3>
+  <ul>
+    <li><strong>크기 순서대로 모으기:</strong> 큰 과일(사과·배·복숭아·파인애플·멜론)을 한쪽 구석에 모아두면 연쇄 합치기가 쉬워집니다.</li>
+    <li><strong>붉은 점선 주의:</strong> 과일이 상단 점선 위로 넘쳐 일정 시간 유지되면 게임이 종료됩니다.</li>
+  </ul>
+</section>
+<footer class="site-footer">
+  <a href="about.html">사이트 소개</a> ·
+  <a href="privacy.html">개인정보처리방침</a> ·
+  <span>문의: winnertop0815@naver.com</span>
+</footer>
+</div>
+</body>
+</html>
