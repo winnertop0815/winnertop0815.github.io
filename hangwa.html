@@ -164,7 +164,7 @@
   <div class="hud">
     <div class="stat"><div class="stat-label">단계</div><div class="stat-val" id="levelEl">1</div></div>
     <div class="stat"><div class="stat-label">남은 수</div><div class="stat-val big" id="movesEl">22</div></div>
-    <div class="stat"><div class="stat-label" id="goalLabel">목표</div><div class="stat-val" id="goalEl">-</div><div class="bar"><i id="goalBar"></i></div></div>
+    <div class="stat"><div class="stat-label" id="goalLabel">목표</div><div class="stat-val" id="goalEl">-</div><div class="stat-sub" id="scoreSub"></div><div class="bar"><i id="goalBar"></i></div></div>
     <div class="stat"><div class="stat-label">코인</div><div class="stat-val" id="coinEl">0</div></div>
   </div>
 
@@ -908,14 +908,9 @@
   /* ---------- HUD ---------- */
   function fmtGoal() {
     if (!game) return "-";
-    if (game.mode === "daily") return "점수 " + game.target.toLocaleString();
-    const parts = [];
-    if (game.goals.length === 0) parts.push("점수 " + game.target.toLocaleString());
-    else {
-      for (const g of game.goals) parts.push(TYPES[g.t].n + " " + Math.min(g.got, g.need) + "/" + g.need);
-      parts.push(game.score.toLocaleString() + "/" + game.target.toLocaleString() + "점");
-    }
-    return parts.join(" · ");
+    if (game.mode === "daily") return "점수 " + game.score.toLocaleString() + "/" + game.target.toLocaleString();
+    if (game.goals.length === 0) return "점수 " + game.score.toLocaleString() + "/" + game.target.toLocaleString();
+    return game.goals.map((g) => TYPES[g.t].ch + " " + Math.min(g.got, g.need) + "/" + g.need).join(" · ");
   }
   function goalProgress() {
     if (!game) return 0;
@@ -933,6 +928,9 @@
     const gEl = $("goalEl");
     gEl.textContent = fmtGoal();
     gEl.title = gEl.textContent;
+    const sub = $("scoreSub");
+    if (game.mode === "normal" && game.goals.length > 0) { sub.textContent = "점수 " + game.score.toLocaleString() + "/" + game.target.toLocaleString(); sub.style.display = "block"; }
+    else { sub.textContent = ""; sub.style.display = "none"; }
     $("goalBar").style.width = Math.round(goalProgress() * 100) + "%";
     $("coinEl").textContent = save.coins;
   }
