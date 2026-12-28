@@ -153,9 +153,10 @@
   }
   .panel h2 {
     font-family: "Jua", "Pretendard", sans-serif;
-    font-size: 23px;
+    font-size: 22px;
     margin: 0 0 4px;
     line-height: 1.25;
+    word-break: keep-all;
   }
   .panel p { margin: 5px 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
   .panel p.strong { color: var(--ink); font-weight: 700; }
@@ -284,8 +285,8 @@
     <!-- 홈 -->
     <div class="overlay show" id="homeOverlay">
       <div class="panel">
-        <h2>까치와 함께 만복 항아리를 채워요</h2>
-        <p>좌우로 움직여 숫자 문을 골라 지나가세요.<br>복주머니를 목표 이상 모으면 성공!</p>
+        <h2>만복 항아리를 채워요</h2>
+        <p>까치와 복주머니 요정이 길을 달려요.<br>좌우로 움직여 숫자 문을 골라 지나가고,<br>복주머니를 목표 이상 모으면 성공!</p>
         <button class="btn" id="playBtn" type="button">1단계 시작</button>
         <div class="chips" id="levelChips" aria-label="단계 고르기"></div>
         <div class="row-btns">
@@ -1045,19 +1046,21 @@
   function requestInterstitial(next) {
     initAds();
     if (typeof window.adBreak !== "function") { next(); return; }
-    let called = false;
-    const go = () => { if (!called) { called = true; next(); } };
-    const timer = setTimeout(go, 4000);
+    let started = false;
+    let adShowing = false;
+    const go = () => { if (!started) { started = true; next(); } };
     try {
       window.adBreak({
         type: "start",
         name: "level_start",
-        adBreakDone: () => { clearTimeout(timer); go(); }
+        beforeAd: () => { adShowing = true; },
+        afterAd: () => { go(); },
+        adBreakDone: () => { go(); }
       });
-    } catch (e) {
-      clearTimeout(timer);
-      go();
-    }
+    } catch (e) { go(); return; }
+    // 광고가 없으면 1.2초 뒤 바로 시작, 광고가 뜨면 닫힌 뒤 시작
+    setTimeout(() => { if (!adShowing) go(); }, 1200);
+    setTimeout(go, 30000);
   }
 
   function goNext() {
